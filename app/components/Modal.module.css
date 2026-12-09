@@ -1,0 +1,87 @@
+.dialog {
+  /* The global `* { margin: 0 }` reset overrides the UA stylesheet's
+     `margin: auto`, which is the only thing centring a native modal
+     against its `inset: 0`. Put it back, or the dialog pins top-left. */
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  max-width: min(32rem, calc(100vw - 2rem));
+  width: 100%;
+  max-height: calc(100vh - 3rem);
+}
+
+.wide {
+  max-width: min(48rem, calc(100vw - 2rem));
+}
+
+.dialog::backdrop {
+  background-color: rgba(15, 15, 15, 0.55);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 3rem);
+  background-color: var(--paper);
+  border: var(--outline-width) solid var(--black);
+  box-shadow: 6px 6px 0 var(--black);
+  color: var(--ink);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  background-color: var(--cream-dark);
+  border-bottom: var(--outline);
+}
+
+.headText {
+  min-width: 0;
+}
+
+.title {
+  font-size: 1.0625rem;
+}
+
+.subtitle {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--black);
+  background-color: var(--paper);
+}
+
+.close:hover:not(:disabled) {
+  background-color: var(--google-red);
+  color: #fff;
+}
+
+.close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.body {
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-top: var(--outline);
+  background-color: var(--cream-dark);
+}

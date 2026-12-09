@@ -1,0 +1,53 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  background-color: var(--paper);
+  border: var(--outline);
+  border-top-width: 7px;
+  border-top-color: var(--card-accent);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.value {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.table {
+  margin-bottom: 1.5rem;
+  background-color: var(--paper);
+  border: var(--outline);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+/* The table already has its own frame; drop the inner one inside this card. */
+.table :global(.table-wrap) {
+  border: none;
+  box-shadow: none;
+}
+
+.guide {
+  padding: 1rem;
+  background-color: var(--cream-dark);
+  border: var(--outline);
+  max-width: 62ch;
+}
+
+.steps {
+  margin: 0.6rem 0 0 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}

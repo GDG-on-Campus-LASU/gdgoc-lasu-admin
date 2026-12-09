@@ -1,0 +1,88 @@
+.pageHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: var(--outline);
+}
+
+.pageHeadText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.lede {
+  max-width: 48ch;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.spinnerRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+  text-align: center;
+  padding: 2.5rem 1rem;
+  border: 2px dashed rgba(15, 15, 15, 0.25);
+  background-color: var(--paper);
+}
+
+.emptyTitle {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.skeletonBar {
+  display: block;
+  height: 0.85rem;
+  width: 100%;
+  max-width: 11rem;
+}
+
+.photo {
+  object-fit: cover;
+  border: 2px solid var(--black);
+  background-color: var(--cream-dark);
+}
+
+.photoFallback {
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-heading);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background-color: var(--cream-dark);
+  border: 2px solid var(--black);
+}
