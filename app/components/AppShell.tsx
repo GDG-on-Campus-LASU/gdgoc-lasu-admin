@@ -9,6 +9,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarClock, Inbox, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import GDGMark from './GDGMark';
 import { useAuth } from '../lib/auth/AuthProvider';
 import { useSubmissions } from '../lib/api/hooks';
 import styles from './AppShell.module.css';
@@ -35,12 +36,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className={styles.frame}>
       <header className={styles.topbar}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandDots} aria-hidden="true">
-            <i style={{ backgroundColor: 'var(--google-blue)' }} />
-            <i style={{ backgroundColor: 'var(--google-red)' }} />
-            <i style={{ backgroundColor: 'var(--google-yellow)' }} />
-            <i style={{ backgroundColor: 'var(--google-green)' }} />
-          </span>
+          <GDGMark size={30} />
           <span className={styles.brandText}>
             GDGOC LASU <strong>Admin</strong>
           </span>

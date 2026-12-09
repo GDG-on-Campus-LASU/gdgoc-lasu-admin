@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10.5 -11.5 79 79" role="img" aria-label="GDGOC LASU">
+  <!--
+    The GDG bracket mark, squared off for a tab icon.
+
+    The colours are literal hexes, not the --google-* tokens GDGMark uses: a
+    favicon is fetched as a standalone document, so it inherits no stylesheet
+    and a custom property would resolve to nothing. They match the tokens in
+    globals.css.
+
+    The viewBox is the artwork's own bounding box, round stroke caps included,
+    padded to a square. Anything looser and the mark shrinks into the middle
+    of a 16px tab.
+  -->
+  <g fill="none" stroke-width="15" stroke-linecap="round">
+    <path d="M18 28L46 46" stroke="#4285f4" />
+    <path d="M18 28L46 10" stroke="#ea4335" />
+    <path d="M82 28L54 46" stroke="#fbbc05" />
+    <path d="M82 28L54 10" stroke="#34a853" />
+  </g>
+</svg>

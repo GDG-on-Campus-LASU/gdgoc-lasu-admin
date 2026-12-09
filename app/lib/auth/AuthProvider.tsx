@@ -36,7 +36,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, GOOGLE_CLIENT_ID, API_BASE_URL, isApiConfigured, isGoogleConfigured } from '../api/client';
 import { fetchMe } from '../api/resources';
-import { setAuthToken, setUnauthorizedHandler } from '../api/tokenStore';
+import { readStoredAuthToken, setAuthToken, setUnauthorizedHandler } from '../api/tokenStore';
 import {
   cancelGsi,
   forgetAccount,
@@ -79,6 +79,16 @@ interface AuthState {
   /** True when a session ended on its own rather than being signed out of. */
   expired: boolean;
 }
+
+/**
+ * What became of a credential.
+ *
+ * `final` is the one that earns its keep: a 403 or a dead API has already put
+ * an explanatory state on screen, and start-up must not then prompt for an
+ * account over the top of it. A plain boolean could not tell that apart from
+ * "nothing was restored, carry on".
+ */
+type CredentialOutcome = 'accepted' | 'rejected' | 'final';
 
 interface AuthContextValue extends AuthState {
   /** True once Google's script is configured and a button can be drawn. */
@@ -166,7 +176,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   /** Asks Google, silently, for a fresh token for the same account. */
   const renew = useCallback(async (): Promise<void> => {
     const id = gsiRef.current;
-    if (!id || renewing.current) return;
+    if (renewing.current) return;
+
+    /**
+     * No GSI to renew through. Reachable now that a session can be restored
+     * from storage without Google's script having loaded: the restored token
+     * works until its hour is up, and then there is no way to ask for another.
+     * Saying so beats failing requests silently behind a working-looking page.
+     */
+    if (!id) {
+      reset({
+        status: 'signedOut',
+        expired: true,
+        message: 'Your sign-in expired and Google sign-in could not be reached to renew it.',
+      });
+      return;
+    }
 
     renewing.current = true;
     try {
@@ -177,6 +202,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
        * nothing — which is why there is no success branch here.
        */
       if (!shown) {
+        // TEMPORARY DIAGNOSTIC — remove once the sign-in bounce is understood.
+        if (process.env.NODE_ENV !== 'production') {
+          console.warn('[auth-debug] renew: Google returned no credential, signing out');
+        }
         reset({
           status: 'signedOut',
           expired: true,
@@ -192,6 +221,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (claims: IdTokenClaims) => {
       clearRenewTimer();
       const delay = Math.max(MIN_RENEW_DELAY_MS, msUntilExpiry(claims) - RENEW_MARGIN_MS);
+      // TEMPORARY DIAGNOSTIC — remove once the sign-in bounce is understood.
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn(
+          `[auth-debug] token expires in ${Math.round(msUntilExpiry(claims) / 1000)}s, renewal scheduled in ${Math.round(delay / 1000)}s`,
+        );
+      }
       renewTimer.current = setTimeout(() => void renew(), delay);
     },
     [clearRenewTimer, renew],
@@ -204,11 +239,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * credential is never attached to another request.
    */
   const handleCredential = useCallback(
-    async (credential: string) => {
+    async (credential: string, options: { quiet?: boolean } = {}): Promise<CredentialOutcome> => {
+      /**
+       * `quiet` is for a credential restored from storage rather than handed
+       * over by Google just now. A stale one is an ordinary event — the tab
+       * sat open past the hour — so it must not surface as a failed sign-in.
+       * It returns the status to `starting` instead, which lets start-up carry
+       * on to Google's silent path and decide from there.
+       */
       const claims = readIdToken(credential);
       if (!claims) {
+        if (options.quiet) {
+          setAuthToken(null);
+          setState({ status: 'starting', account: null, message: null, expired: false });
+          return 'rejected';
+        }
         reset({ status: 'signedOut', message: 'Google returned a token we could not read.' });
-        return;
+        return 'rejected';
+      }
+
+      /**
+       * A stored token whose hour is already up is dropped here rather than
+       * being sent: the API would refuse it, and the answer is knowable from
+       * the claims. Only the restore path can hit this — a credential Google
+       * just issued has an hour on it.
+       */
+      if (options.quiet && msUntilExpiry(claims) <= MIN_RENEW_DELAY_MS) {
+        setAuthToken(null);
+        setState({ status: 'starting', account: null, message: null, expired: false });
+        return 'rejected';
       }
 
       setState({
@@ -235,6 +294,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         scheduleRenewal(claims);
+        return 'accepted';
       } catch (error) {
         const apiError = error instanceof ApiError ? error : null;
 
@@ -250,18 +310,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             message: apiError.message,
             expired: false,
           });
-          return;
+          return 'final';
         }
 
+        // The API being unreachable is worth saying plainly even on a restore:
+        // no credential, fresh or stored, can get past a dead API.
         if (apiError?.isNetworkError) {
           reset({ status: 'unavailable', message: apiError.message });
-          return;
+          return 'final';
+        }
+
+        if (options.quiet) {
+          setAuthToken(null);
+          setState({ status: 'starting', account: null, message: null, expired: false });
+          return 'rejected';
         }
 
         reset({
           status: 'signedOut',
           message: apiError?.message ?? 'Sign-in failed. Try again.',
         });
+        return 'rejected';
       }
     },
     [clearRenewTimer, queryClient, reset, scheduleRenewal],
@@ -280,36 +349,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     (async () => {
+      /**
+       * Restore first, and start it before Google's script rather than after:
+       * the two are independent, so a reload should not sit through a CDN
+       * fetch and an /auth/me round trip in series.
+       */
+      const stored = readStoredAuthToken();
+      const restoring: Promise<CredentialOutcome> = stored
+        ? handleCredential(stored, { quiet: true })
+        : Promise.resolve('rejected');
+
+      /**
+       * A failure to load GSI is held rather than thrown, because the restore
+       * is still in flight and its answer outranks this one: a lead with a
+       * valid stored token is signed in whether or not Google's script
+       * arrived, and reporting "unavailable" over a working session — purely
+       * because the script lost the race — would sign them out for nothing.
+       */
+      let id: Awaited<ReturnType<typeof initGsi>> | null = null;
+      let gsiError: unknown = null;
       try {
-        const id = await initGsi(GOOGLE_CLIENT_ID, (credential) => {
+        id = await initGsi(GOOGLE_CLIENT_ID, (credential) => {
           void handleCredential(credential);
         });
-        if (cancelled) return;
+      } catch (error) {
+        gsiError = error;
+      }
 
+      if (cancelled) return;
+
+      if (id) {
         gsiRef.current = id;
         setGsiReady(true);
+      }
 
-        /**
-         * Try to sign in without asking. This succeeds for a lead who has
-         * signed in before and still has Google cookies, which is what makes a
-         * page reload cheap despite the token living only in memory.
-         */
-        const shown = await promptAutoSelect(id);
-        if (!cancelled && !shown) {
-          setState((current) =>
-            current.status === 'starting'
-              ? { status: 'signedOut', account: null, message: null, expired: false }
-              : current,
-          );
-        }
-      } catch (error) {
-        if (cancelled) return;
+      const outcome = await restoring;
+      if (cancelled) return;
+
+      /**
+       * `accepted` is already signed in; `final` is a denial or a dead API,
+       * which has said so on screen. Either way there is nothing to ask
+       * Google for, and prompting would drop an account chooser over a page
+       * that needs no sign-in.
+       */
+      if (outcome !== 'rejected') return;
+
+      if (!id) {
         setState({
           status: 'unavailable',
           account: null,
-          message: error instanceof Error ? error.message : 'Google sign-in is unavailable.',
+          message:
+            gsiError instanceof Error ? gsiError.message : 'Google sign-in is unavailable.',
           expired: false,
         });
+        return;
+      }
+
+      /**
+       * Nothing to restore, so fall back to signing in without asking. This
+       * succeeds for a lead who has signed in before and still has Google
+       * cookies — best-effort, since under FedCM it may never answer, which
+       * is exactly why the token is now kept across a reload.
+       */
+      const shown = await promptAutoSelect(id);
+      if (!cancelled && !shown) {
+        setState((current) =>
+          current.status === 'starting'
+            ? { status: 'signedOut', account: null, message: null, expired: false }
+            : current,
+        );
       }
     })();
 

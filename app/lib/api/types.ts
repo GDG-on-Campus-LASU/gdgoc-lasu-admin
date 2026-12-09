@@ -46,7 +46,7 @@ export function categoryLabel(category: string): string {
 
 /** What to show a lead for each category id. */
 export const TEAM_CATEGORY_LABELS: Record<TeamCategory, string> = {
-  leads: 'Community Co-Lead',
+  leads: 'Community Lead / Co-Lead',
   programs: 'Programs Team',
   technical: 'Technical Team',
   community: 'Community Management Team',

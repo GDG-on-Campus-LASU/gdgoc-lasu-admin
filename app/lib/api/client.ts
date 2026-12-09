@@ -101,6 +101,16 @@ function createClient(): AxiosInstance {
        * on the list, so renewing it would change nothing and loop.
        */
       if (apiError.status === 401 && !isAuthCheck(error)) {
+        // TEMPORARY DIAGNOSTIC — remove once the sign-in bounce is understood.
+        if (process.env.NODE_ENV !== 'production') {
+          const url = axios.isAxiosError(error) ? error.config?.url : undefined;
+          const sent = axios.isAxiosError(error)
+            ? Boolean(AxiosHeaders.from(error.config?.headers).get('Authorization'))
+            : false;
+          console.warn(
+            `[auth-debug] 401 from ${url ?? '(unknown url)'} — header sent: ${sent}, token in store: ${Boolean(getAuthToken())}`,
+          );
+        }
         reportUnauthorized();
       }
 

@@ -25,19 +25,6 @@
   gap: 0.6rem;
 }
 
-.brandDots {
-  display: grid;
-  grid-template-columns: repeat(2, 0.5rem);
-  grid-template-rows: repeat(2, 0.5rem);
-  gap: 2px;
-}
-
-.brandDots i {
-  display: block;
-  width: 0.5rem;
-  height: 0.5rem;
-}
-
 .brandText {
   font-family: var(--font-heading);
   font-size: 0.875rem;
