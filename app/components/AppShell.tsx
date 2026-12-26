@@ -8,7 +8,15 @@
  */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarClock, Inbox, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import {
+  CalendarClock,
+  CalendarDays,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  Newspaper,
+  Users,
+} from 'lucide-react';
 import GDGMark from './GDGMark';
 import { useAuth } from '../lib/auth/AuthProvider';
 import { useSubmissions } from '../lib/api/hooks';
@@ -18,6 +26,8 @@ const NAV = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
   { href: '/submissions', label: 'Submissions', icon: Inbox },
   { href: '/team', label: 'Team', icon: Users },
+  { href: '/events', label: 'Events', icon: CalendarDays },
+  { href: '/blog', label: 'Blog', icon: Newspaper },
   { href: '/tenure', label: 'Tenure', icon: CalendarClock },
 ] as const;
 
@@ -32,33 +42,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pending = useSubmissions('pending');
   const pendingCount = pending.data?.submissions.length ?? 0;
 
+  const initial = (account?.name || account?.email || '?').trim().charAt(0).toUpperCase();
+
   return (
     <div className={styles.frame}>
-      <header className={styles.topbar}>
+      <aside className={styles.sidebar}>
         <Link href="/" className={styles.brand}>
-          <GDGMark size={30} />
+          <GDGMark size={34} />
           <span className={styles.brandText}>
-            GDGOC LASU <strong>Admin</strong>
+            <strong>GDGOC LASU</strong>
+            <span>Admin</span>
           </span>
         </Link>
 
-        <div className="spacer" />
-
-        {account && (
-          <div className={styles.account}>
-            <span className={styles.accountName}>{account.name}</span>
-            <span className={styles.accountEmail}>{account.email}</span>
-          </div>
-        )}
-
-        <button type="button" className="btn btn-sm" onClick={signOut}>
-          <LogOut size={13} aria-hidden="true" />
-          Sign out
-        </button>
-      </header>
-
-      <div className={styles.main}>
-        <nav className={styles.sidebar} aria-label="Sections">
+        <nav className={styles.nav} aria-label="Sections">
           {NAV.map(({ href, label, icon: Icon }) => {
             // Exact match for the overview, prefix for the rest, so a future
             // /team/:id page keeps Team highlighted.
@@ -71,7 +68,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 className={active ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem}
                 aria-current={active ? 'page' : undefined}
               >
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={18} aria-hidden="true" />
                 <span>{label}</span>
                 {href === '/submissions' && pendingCount > 0 && (
                   <span className={styles.navCount}>{pendingCount}</span>
@@ -81,8 +78,29 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className={styles.content}>{children}</div>
-      </div>
+        {account && (
+          <div className={styles.account}>
+            <span className={styles.avatar} aria-hidden="true">
+              {initial}
+            </span>
+            <div className={styles.accountText}>
+              <span className={styles.accountName}>{account.name}</span>
+              <span className={styles.accountEmail}>{account.email}</span>
+            </div>
+            <button
+              type="button"
+              className={styles.signOut}
+              onClick={signOut}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </aside>
+
+      <main className={styles.content}>{children}</main>
     </div>
   );
 }

@@ -1,20 +1,19 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import { Figtree } from 'next/font/google';
 import './globals.css';
 import Providers from './providers';
 import AuthGate from './components/AuthGate';
 import AppShell from './components/AppShell';
 
-const inter = Inter({
-  variable: '--font-inter',
+/**
+ * Figtree carries the whole dashboard, as it does the public site. Loaded as
+ * the variable font with no `weight` list, the same way the site loads it:
+ * listing weights asks Turbopack's font loader for several files at once, and
+ * that path fails with "next/font/google queries have exactly one entry".
+ */
+const figtree = Figtree({
+  variable: '--font-figtree',
   subsets: ['latin'],
-  display: 'swap',
-});
-
-const spaceGrotesk = Space_Grotesk({
-  variable: '--font-space-grotesk',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   display: 'swap',
 });
 
@@ -30,7 +29,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html
+      lang="en"
+      className={figtree.variable}
+    >
       <body>
         <Providers>
           {/*

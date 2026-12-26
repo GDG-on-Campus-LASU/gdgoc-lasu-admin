@@ -14,11 +14,11 @@ import type { SubmissionStatus } from '../lib/api/types';
 import styles from './ui.module.css';
 
 export function PageHeader({
-  eyebrow,
   title,
   lede,
   actions,
 }: {
+  /** Accepted for older call sites; the title says it. */
   eyebrow?: string;
   title: string;
   lede?: string;
@@ -27,7 +27,6 @@ export function PageHeader({
   return (
     <header className={styles.pageHead}>
       <div className={styles.pageHeadText}>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         {lede && <p className={styles.lede}>{lede}</p>}
       </div>

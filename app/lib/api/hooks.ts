@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * The hooks the pages use.
@@ -18,25 +18,51 @@ import {
   useQueryClient,
   type UseMutationResult,
   type UseQueryResult,
-} from '@tanstack/react-query';
-import { queryKeys } from './queryKeys';
+} from "@tanstack/react-query";
+import { queryKeys } from "./queryKeys";
 import {
+  approvePostSubmission,
   approveSubmission,
+  deletePostSubmission,
+  fetchPostSubmission,
+  fetchPostSubmissions,
+  rejectPostSubmission,
+  requestPostChanges,
+  createEvent,
+  createPost,
   createTeamMember,
+  deleteEvent,
+  deletePost,
   deleteSubmission,
   deleteTeamMember,
+  fetchEvents,
+  fetchPosts,
+  fetchPostSource,
   fetchSubmissions,
   fetchTeam,
   fetchTenure,
   fetchUploadLimits,
   rejectSubmission,
+  updateEvent,
+  updatePost,
   updateTeamMember,
   updateTenure,
   uploadImage,
-} from './resources';
-import type { ApiError } from './client';
+} from "./resources";
+import type { ApiError } from "./client";
 import type {
   ApprovalInput,
+  EventInput,
+  EventPatch,
+  GdgEvent,
+  PostApprovalInput,
+  PostInput,
+  PostMeta,
+  PostPatch,
+  PostSource,
+  PostSubmission,
+  PostSubmissionFilter,
+  PostsResponse,
   SubmissionFilter,
   SubmissionListResponse,
   TeamListResponse,
@@ -48,13 +74,13 @@ import type {
   TenureUpdateResponse,
   UploadedImage,
   UploadLimits,
-} from './types';
+} from "./types";
 
 // ── reads ───────────────────────────────────────────────────────────────────
 
 export function useSubmissions(
   status: SubmissionFilter,
-  tenure = 'all',
+  tenure = "all",
   enabled = true,
 ): UseQueryResult<SubmissionListResponse, ApiError> {
   return useQuery({
@@ -65,7 +91,7 @@ export function useSubmissions(
 }
 
 export function useTeam(
-  tenure = 'current',
+  tenure = "current",
   enabled = true,
 ): UseQueryResult<TeamListResponse, ApiError> {
   return useQuery({
@@ -75,7 +101,9 @@ export function useTeam(
   });
 }
 
-export function useTenure(enabled = true): UseQueryResult<TenureOverview, ApiError> {
+export function useTenure(
+  enabled = true,
+): UseQueryResult<TenureOverview, ApiError> {
   return useQuery({
     queryKey: queryKeys.tenure.overview(),
     queryFn: fetchTenure,
@@ -85,7 +113,9 @@ export function useTenure(enabled = true): UseQueryResult<TenureOverview, ApiErr
   });
 }
 
-export function useUploadLimits(enabled = true): UseQueryResult<UploadLimits, ApiError> {
+export function useUploadLimits(
+  enabled = true,
+): UseQueryResult<UploadLimits, ApiError> {
   return useQuery({
     queryKey: queryKeys.uploads.limits(),
     queryFn: fetchUploadLimits,
@@ -140,7 +170,11 @@ export function useRejectSubmission(): UseMutationResult<
   });
 }
 
-export function useDeleteSubmission(): UseMutationResult<void, ApiError, string> {
+export function useDeleteSubmission(): UseMutationResult<
+  void,
+  ApiError,
+  string
+> {
   const invalidate = useReviewInvalidation();
 
   return useMutation({
@@ -161,7 +195,11 @@ function useTeamInvalidation() {
   };
 }
 
-export function useCreateTeamMember(): UseMutationResult<TeamMember, ApiError, TeamMemberInput> {
+export function useCreateTeamMember(): UseMutationResult<
+  TeamMember,
+  ApiError,
+  TeamMemberInput
+> {
   const invalidate = useTeamInvalidation();
 
   return useMutation({
@@ -183,7 +221,11 @@ export function useUpdateTeamMember(): UseMutationResult<
   });
 }
 
-export function useDeleteTeamMember(): UseMutationResult<void, ApiError, string> {
+export function useDeleteTeamMember(): UseMutationResult<
+  void,
+  ApiError,
+  string
+> {
   const invalidate = useTeamInvalidation();
 
   return useMutation({
@@ -195,16 +237,147 @@ export function useDeleteTeamMember(): UseMutationResult<void, ApiError, string>
 export function useUploadImage(): UseMutationResult<
   UploadedImage,
   ApiError,
-  { file: File; prefix?: 'team' | 'events' | 'blog' }
+  { file: File; prefix?: "team" | "events" | "blog" }
 > {
   return useMutation({
-    mutationFn: ({ file, prefix }) => uploadImage(file, prefix ?? 'team'),
+    mutationFn: ({ file, prefix }) => uploadImage(file, prefix ?? "team"),
+  });
+}
+
+// ── events ──────────────────────────────────────────────────────────────────
+
+export function useEvents(): UseQueryResult<GdgEvent[], ApiError> {
+  return useQuery({
+    queryKey: queryKeys.events.list(),
+    queryFn: () => fetchEvents(),
+  });
+}
+
+/**
+ * Writing an event touches the public /events page and the home page, which
+ * the API revalidates for us. Here there is only one list to refresh, but it
+ * is invalidated by prefix so a future per-event detail query is covered too.
+ */
+function useEventInvalidation(): () => void {
+  const queryClient = useQueryClient();
+
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+  };
+}
+
+export function useCreateEvent(): UseMutationResult<
+  GdgEvent,
+  ApiError,
+  EventInput
+> {
+  const invalidate = useEventInvalidation();
+
+  return useMutation({
+    mutationFn: (input: EventInput) => createEvent(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateEvent(): UseMutationResult<
+  GdgEvent,
+  ApiError,
+  { id: string; patch: EventPatch }
+> {
+  const invalidate = useEventInvalidation();
+
+  return useMutation({
+    mutationFn: ({ id, patch }) => updateEvent(id, patch),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteEvent(): UseMutationResult<void, ApiError, string> {
+  const invalidate = useEventInvalidation();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteEvent(id),
+    onSuccess: invalidate,
+  });
+}
+
+// ── blog posts ──────────────────────────────────────────────────────────────
+
+export function usePosts(): UseQueryResult<PostsResponse, ApiError> {
+  return useQuery({
+    queryKey: queryKeys.posts.list(true),
+    queryFn: () => fetchPosts(true),
+  });
+}
+
+/**
+ * The Markdown behind one post, for the edit form.
+ *
+ * `enabled` keeps it from firing until a post is actually being edited —
+ * otherwise opening the page would fetch the source of every row.
+ */
+export function usePostSource(
+  slug: string | null,
+): UseQueryResult<PostSource, ApiError> {
+  return useQuery({
+    queryKey: queryKeys.posts.source(slug ?? ""),
+    queryFn: () => fetchPostSource(slug as string),
+    enabled: Boolean(slug),
+  });
+}
+
+function usePostInvalidation(): () => void {
+  const queryClient = useQueryClient();
+
+  return () => {
+    // Covers both list variants and every cached source, since `posts.all`
+    // is a prefix of all of them.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.posts.all });
+  };
+}
+
+export function useCreatePost(): UseMutationResult<
+  PostMeta,
+  ApiError,
+  PostInput
+> {
+  const invalidate = usePostInvalidation();
+
+  return useMutation({
+    mutationFn: (input: PostInput) => createPost(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdatePost(): UseMutationResult<
+  PostMeta,
+  ApiError,
+  { slug: string; patch: PostPatch }
+> {
+  const invalidate = usePostInvalidation();
+
+  return useMutation({
+    mutationFn: ({ slug, patch }) => updatePost(slug, patch),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeletePost(): UseMutationResult<void, ApiError, string> {
+  const invalidate = usePostInvalidation();
+
+  return useMutation({
+    mutationFn: (slug: string) => deletePost(slug),
+    onSuccess: invalidate,
   });
 }
 
 // ── tenure ──────────────────────────────────────────────────────────────────
 
-export function useUpdateTenure(): UseMutationResult<TenureUpdateResponse, ApiError, TenurePatch> {
+export function useUpdateTenure(): UseMutationResult<
+  TenureUpdateResponse,
+  ApiError,
+  TenurePatch
+> {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -220,5 +393,93 @@ export function useUpdateTenure(): UseMutationResult<TenureUpdateResponse, ApiEr
       // Changing `current` changes which members /team answers with.
       void queryClient.invalidateQueries({ queryKey: queryKeys.team.all });
     },
+  });
+}
+
+// ── blog submission reviews ─────────────────────────────────────────────────
+
+export function usePostSubmissions(
+  status: PostSubmissionFilter,
+): UseQueryResult<PostSubmission[], ApiError> {
+  return useQuery({
+    queryKey: queryKeys.postSubmissions.list(status),
+    queryFn: () => fetchPostSubmissions(status),
+  });
+}
+
+export function usePostSubmission(
+  id: string,
+): UseQueryResult<PostSubmission, ApiError> {
+  return useQuery({
+    queryKey: queryKeys.postSubmissions.detail(id),
+    queryFn: () => fetchPostSubmission(id),
+  });
+}
+
+/**
+ * Both trees, as with team reviews: approving writes a submission *and* a
+ * post, so the queue and the blog list must both refetch.
+ */
+function usePostReviewInvalidation() {
+  const queryClient = useQueryClient();
+
+  return () => {
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.postSubmissions.all,
+    });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.posts.all });
+  };
+}
+
+export function useApprovePostSubmission(): UseMutationResult<
+  PostMeta,
+  ApiError,
+  { id: string; overrides?: PostApprovalInput }
+> {
+  const invalidate = usePostReviewInvalidation();
+
+  return useMutation({
+    mutationFn: ({ id, overrides }) =>
+      approvePostSubmission(id, overrides ?? {}),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRequestPostChanges(): UseMutationResult<
+  void,
+  ApiError,
+  { id: string; reviewNote: string }
+> {
+  const invalidate = usePostReviewInvalidation();
+
+  return useMutation({
+    mutationFn: ({ id, reviewNote }) => requestPostChanges(id, reviewNote),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRejectPostSubmission(): UseMutationResult<
+  void,
+  ApiError,
+  { id: string; reviewNote?: string }
+> {
+  const invalidate = usePostReviewInvalidation();
+
+  return useMutation({
+    mutationFn: ({ id, reviewNote }) => rejectPostSubmission(id, reviewNote),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeletePostSubmission(): UseMutationResult<
+  void,
+  ApiError,
+  string
+> {
+  const invalidate = usePostReviewInvalidation();
+
+  return useMutation({
+    mutationFn: (id: string) => deletePostSubmission(id),
+    onSuccess: invalidate,
   });
 }

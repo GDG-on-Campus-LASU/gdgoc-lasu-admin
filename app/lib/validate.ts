@@ -82,3 +82,46 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 100);
 }
+
+const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * An ISO day, or nothing.
+ *
+ * Empty is allowed because these dates are optional everywhere they appear —
+ * a rolling programme has no single day. The caller turns empty into `null`
+ * before sending; an empty string would fail the API's regex.
+ */
+export function isoDayError(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (!ISO_DAY_PATTERN.test(trimmed)) return 'Expected YYYY-MM-DD.';
+  if (Number.isNaN(Date.parse(`${trimmed}T00:00:00Z`))) return 'Not a real date.';
+  return null;
+}
+
+/** `end` must not fall before `start`. Mirrors the API's cross-field refine. */
+export function dateRangeError(start: string, end: string): string | null {
+  const from = start.trim();
+  const to = end.trim();
+  if (!from || !to) return null;
+  if (isoDayError(from) || isoDayError(to)) return null;
+  return to >= from ? null : 'Must be on or after the start date.';
+}
+
+/**
+ * Where an event's call-to-action points.
+ *
+ * Wider than `urlError`: the API accepts a site path or an in-page anchor as
+ * well as an absolute URL, because most CTAs link to a page on the site. It
+ * still refuses anything else, which is what keeps `javascript:` out of an
+ * href on the public site.
+ */
+export function ctaHrefError(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return 'A link is required.';
+  if (trimmed.length > 1000) return 'Too long: 1000 characters at most.';
+  if (trimmed.startsWith('/') || trimmed.startsWith('#')) return null;
+  if (/^https?:\/\//.test(trimmed)) return urlError(trimmed);
+  return 'Use a site path (/events), an anchor (#rsvp), or an http(s) URL.';
+}

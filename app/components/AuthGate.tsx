@@ -28,7 +28,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className={styles.panelBody}>
-          <p className="eyebrow">GDGOC LASU</p>
           <h1 className={styles.title}>Admin dashboard</h1>
           <GateBody />
         </div>

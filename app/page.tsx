@@ -31,12 +31,11 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Overview"
-        title="Committee content"
-        lede="Submissions waiting on a decision, and the state of the team records behind the public site."
+        title="Overview"
+        lede="What is waiting on a decision, and the state of the records behind the public site."
       />
 
-      <div className={styles.tiles}>
+      <div className={styles.stats}>
         <Tile
           href="/submissions"
           label="Awaiting review"
@@ -47,7 +46,7 @@ export default function OverviewPage() {
         />
         <Tile
           href="/team"
-          label={`Members · ${tenure.data?.current ?? 'current session'}`}
+          label={`Members, ${tenure.data?.current ?? 'current session'}`}
           value={memberCount}
           loading={team.isPending}
           accent="var(--google-blue)"
@@ -101,7 +100,7 @@ export default function OverviewPage() {
                   <div className={styles.queueText}>
                     <p className={styles.queueName}>{submission.name}</p>
                     <p className="hint">
-                      {submission.role} · {submission.category} · {submission.tenure}
+                      {submission.role}, {submission.category}, {submission.tenure}
                     </p>
                   </div>
                   <StatusBadge status={submission.status} />
@@ -134,9 +133,12 @@ function Tile({
   loading: boolean;
 }) {
   return (
-    <Link href={href} className={styles.tile} style={{ ['--tile-accent' as string]: accent }}>
-      <span className="eyebrow">{label}</span>
-      <span className={styles.tileValue}>{loading ? '—' : value}</span>
+    <Link href={href} className={styles.stat} style={{ ['--dot' as string]: accent }}>
+      <span className={styles.statLabel}>
+        <span className={styles.dot} aria-hidden="true" />
+        {label}
+      </span>
+      <span className={styles.statValue}>{loading ? '—' : value}</span>
       <span className="hint">{note}</span>
     </Link>
   );

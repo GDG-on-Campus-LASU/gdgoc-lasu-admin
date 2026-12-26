@@ -21,7 +21,7 @@
  * an edited or stale entry buys nothing.
  */
 
-const STORAGE_KEY = 'gdgoc-admin.idToken';
+const STORAGE_KEY = "gdgoc-admin.idToken";
 
 let token: string | null = null;
 let onRejected: (() => void) | null = null;
@@ -32,7 +32,7 @@ let onRejected: (() => void) | null = null;
  * losing the token then is survivable where crashing the provider is not.
  */
 function withStorage<T>(action: (store: Storage) => T, fallback: T): T {
-  if (typeof window === 'undefined') return fallback;
+  if (typeof window === "undefined") return fallback;
   try {
     return action(window.sessionStorage);
   } catch {

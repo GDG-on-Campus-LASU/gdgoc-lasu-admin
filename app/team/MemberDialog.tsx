@@ -441,8 +441,8 @@ function Form({
             </p>
           </div>
 
-          <fieldset className={styles.socialSet}>
-            <legend className="label">Links</legend>
+          <fieldset className="form-section">
+            <legend>Links</legend>
             {SOCIAL_KEYS.map((key) => (
               <div className="field" key={key}>
                 <label className="hint" htmlFor={`social-${key}`}>

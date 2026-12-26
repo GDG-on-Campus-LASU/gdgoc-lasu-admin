@@ -6,19 +6,17 @@
   justify-content: center;
   gap: 1.25rem;
   padding: 2rem 1.25rem;
-  background-color: var(--black);
-  /* A faint grid, so the dark field is not a flat void. */
-  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-color: var(--cream);
 }
 
 .panel {
   width: 100%;
   max-width: 27rem;
   background-color: var(--paper);
-  border: var(--outline-width) solid var(--black);
-  box-shadow: 8px 8px 0 var(--google-blue);
+  border: var(--outline);
+  border-radius: var(--radius-xl);
+  overflow: clip;
+  box-shadow: var(--shadow-hard);
 }
 
 .stripe {
@@ -81,5 +79,5 @@
   max-width: 27rem;
   font-size: 0.8125rem;
   text-align: center;
-  color: var(--on-dark-muted);
+  color: var(--ink-muted);
 }

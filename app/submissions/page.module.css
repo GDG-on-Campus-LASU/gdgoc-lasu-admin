@@ -9,6 +9,8 @@
 .tabs {
   display: flex;
   border: var(--outline);
+  border-radius: var(--radius-pill);
+  overflow: clip;
   background-color: var(--paper);
   box-shadow: var(--shadow-hard-xs);
 }
@@ -21,8 +23,6 @@
   font-family: var(--font-heading);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   border-right: var(--outline);
   color: var(--ink-muted);
 }
@@ -37,20 +37,20 @@
 }
 
 .tabActive {
-  background-color: var(--black);
-  color: var(--on-dark);
+  background-color: var(--accent-soft);
+  color: var(--accent-hover);
 }
 
 .tabActive:hover {
-  background-color: var(--black);
-  color: var(--on-dark);
+  background-color: var(--accent-soft);
+  color: var(--accent-hover);
 }
 
 .tabCount {
   padding: 0 0.3rem;
   font-size: 0.6875rem;
-  background-color: var(--google-yellow);
-  color: var(--black);
+  background-color: var(--tint-yellow);
+  color: var(--on-yellow);
 }
 
 .inlineField {

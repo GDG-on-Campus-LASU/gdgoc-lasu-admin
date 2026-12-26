@@ -142,6 +142,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const renewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Guards against two renewals in flight — a 401 storm would start several. */
   const renewing = useRef(false);
+  /**
+   * Which credential is the newest. Every `handleCredential` takes a number
+   * and, once its /auth/me answer is back, only acts if it is still the
+   * latest. Without this a slow answer about an *older* token lands after a
+   * newer one was accepted and wipes it: a stored token from the last visit
+   * is checked at start-up while Google's auto-select hands over a fresh one,
+   * and when the stored one is refused the late "no" clears the store and
+   * signs the person straight back out.
+   */
+  const credentialSeq = useRef(0);
   const startedRef = useRef(false);
 
   const clearRenewTimer = useCallback(() => {
@@ -247,6 +257,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
        * It returns the status to `starting` instead, which lets start-up carry
        * on to Google's silent path and decide from there.
        */
+      const ticket = ++credentialSeq.current;
+      const superseded = () => ticket !== credentialSeq.current;
+
       const claims = readIdToken(credential);
       if (!claims) {
         if (options.quiet) {
@@ -279,6 +292,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       try {
         const admin = await fetchMe(credential);
+        // A newer credential took over while this one was being checked.
+        if (superseded()) return 'final';
         setAuthToken(credential);
         clearRenewTimer();
 
@@ -296,6 +311,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         scheduleRenewal(claims);
         return 'accepted';
       } catch (error) {
+        // Same: the answer is about a token nobody is using any more.
+        if (superseded()) return 'final';
         const apiError = error instanceof ApiError ? error : null;
 
         // 403: a genuine account that is not on the list. Say whose, and stop

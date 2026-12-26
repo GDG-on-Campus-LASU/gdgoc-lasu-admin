@@ -12,6 +12,7 @@
   padding: 1rem;
   background-color: var(--paper);
   border: var(--outline);
+  border-radius: var(--radius-lg);
   border-top-width: 7px;
   border-top-color: var(--card-accent);
   box-shadow: var(--shadow-hard-sm);
@@ -28,6 +29,8 @@
   margin-bottom: 1.5rem;
   background-color: var(--paper);
   border: var(--outline);
+  border-radius: var(--radius-lg);
+  overflow: clip;
   box-shadow: var(--shadow-hard-sm);
 }
 
@@ -41,6 +44,7 @@
   padding: 1rem;
   background-color: var(--cream-dark);
   border: var(--outline);
+  border-radius: var(--radius-lg);
   max-width: 62ch;
 }
 

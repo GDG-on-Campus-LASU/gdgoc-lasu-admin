@@ -6,13 +6,17 @@
  * the signed-in lead currently holds, so no call site ever handles a header,
  * and a renewed token takes effect everywhere at once.
  */
-import axios, { AxiosError, AxiosHeaders, type AxiosInstance } from 'axios';
-import { getAuthToken, reportUnauthorized } from './tokenStore';
-import type { ApiErrorBody } from './types';
+import axios, { AxiosError, AxiosHeaders, type AxiosInstance } from "axios";
+import { getAuthToken, reportUnauthorized } from "./tokenStore";
+import type { ApiErrorBody } from "./types";
 
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? '').replace(/\/+$/, '');
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? ""
+).replace(/\/+$/, "");
 
-export const GOOGLE_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '').trim();
+export const GOOGLE_CLIENT_ID = (
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? ""
+).trim();
 
 export function isApiConfigured(): boolean {
   return API_BASE_URL.length > 0;
@@ -23,7 +27,7 @@ export function isGoogleConfigured(): boolean {
 }
 
 /** The path that checks a credential. Excluded from the 401 handling below. */
-const AUTH_CHECK_PATH = '/auth/me';
+const AUTH_CHECK_PATH = "/auth/me";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -40,7 +44,7 @@ export class ApiError extends Error {
     } = {},
   ) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = options.status ?? 0;
     if (options.details) this.details = options.details;
     this.isNetworkError = options.isNetworkError ?? false;
@@ -49,7 +53,9 @@ export class ApiError extends Error {
   /** Field-level messages flattened for display next to a form. */
   get fieldSummary(): string {
     if (!this.details?.length) return this.message;
-    return this.details.map((detail) => `${detail.path}: ${detail.message}`).join('; ');
+    return this.details
+      .map((detail) => `${detail.path}: ${detail.message}`)
+      .join("; ");
   }
 
   /** The address was fine, the account simply is not on the admin list. */
@@ -64,7 +70,7 @@ function createClient(): AxiosInstance {
   const instance = axios.create({
     baseURL: API_BASE_URL,
     timeout: TIMEOUT_MS,
-    headers: { Accept: 'application/json' },
+    headers: { Accept: "application/json" },
     /**
      * No cookies, by design. The credential is a bearer token in a header, so
      * nothing rides along on its own — which also means a cross-site request
@@ -79,8 +85,8 @@ function createClient(): AxiosInstance {
     // Do not overwrite an Authorization already set by the caller: the
     // sign-in check sends a token that is not in the store yet.
     const headers = AxiosHeaders.from(config.headers);
-    if (token && !headers.has('Authorization')) {
-      headers.set('Authorization', `Bearer ${token}`);
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
     }
     config.headers = headers;
 
@@ -102,13 +108,15 @@ function createClient(): AxiosInstance {
        */
       if (apiError.status === 401 && !isAuthCheck(error)) {
         // TEMPORARY DIAGNOSTIC — remove once the sign-in bounce is understood.
-        if (process.env.NODE_ENV !== 'production') {
+        if (process.env.NODE_ENV !== "production") {
           const url = axios.isAxiosError(error) ? error.config?.url : undefined;
           const sent = axios.isAxiosError(error)
-            ? Boolean(AxiosHeaders.from(error.config?.headers).get('Authorization'))
+            ? Boolean(
+                AxiosHeaders.from(error.config?.headers).get("Authorization"),
+              )
             : false;
           console.warn(
-            `[auth-debug] 401 from ${url ?? '(unknown url)'} — header sent: ${sent}, token in store: ${Boolean(getAuthToken())}`,
+            `[auth-debug] 401 from ${url ?? "(unknown url)"} — header sent: ${sent}, token in store: ${Boolean(getAuthToken())}`,
           );
         }
         reportUnauthorized();
@@ -123,20 +131,24 @@ function createClient(): AxiosInstance {
 
 function isAuthCheck(error: unknown): boolean {
   if (!axios.isAxiosError(error)) return false;
-  return (error.config?.url ?? '').startsWith(AUTH_CHECK_PATH);
+  return (error.config?.url ?? "").startsWith(AUTH_CHECK_PATH);
 }
 
 function toApiError(error: unknown): ApiError {
   if (!axios.isAxiosError(error)) {
     return error instanceof ApiError
       ? error
-      : new ApiError(error instanceof Error ? error.message : 'Unexpected error.');
+      : new ApiError(
+          error instanceof Error ? error.message : "Unexpected error.",
+        );
   }
 
   const axiosError = error as AxiosError<ApiErrorBody>;
 
-  if (axiosError.code === 'ECONNABORTED' || axiosError.code === 'ETIMEDOUT') {
-    return new ApiError('The API took too long to respond.', { isNetworkError: true });
+  if (axiosError.code === "ECONNABORTED" || axiosError.code === "ETIMEDOUT") {
+    return new ApiError("The API took too long to respond.", {
+      isNetworkError: true,
+    });
   }
 
   if (!axiosError.response) {
@@ -147,14 +159,14 @@ function toApiError(error: unknown): ApiError {
      * exactly like this, so the message says so.
      */
     return new ApiError(
-      `Could not reach the API at ${API_BASE_URL || '(unset)'}. It may be offline, or this origin may not be in its CORS_ORIGINS.`,
+      `Could not reach the API at ${API_BASE_URL || "(unset)"}. It may be offline, or this origin may not be in its CORS_ORIGINS.`,
       { isNetworkError: true },
     );
   }
 
   const { status, data } = axiosError.response;
   const message =
-    typeof data?.error === 'string' && data.error.length > 0
+    typeof data?.error === "string" && data.error.length > 0
       ? data.error
       : `Request failed (${status}).`;
 

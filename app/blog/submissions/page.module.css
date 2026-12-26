@@ -1,0 +1,40 @@
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  background-color: var(--cream-dark);
+  border-radius: var(--radius-md);
+}
+
+.tab {
+  padding: 0.35rem 0.8rem;
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-radius: var(--radius-sm);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tabOn,
+.tabOn:hover {
+  color: var(--ink);
+  background-color: var(--paper);
+  box-shadow: var(--shadow-hard-xs);
+}
+
+.postCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.postTitle {
+  font-weight: 600;
+}

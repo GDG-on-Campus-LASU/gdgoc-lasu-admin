@@ -1,0 +1,21 @@
+/*
+ * The form sits on its own plate rather than loose on the page.
+ *
+ * Capped, and not the full width the dashboard now runs to: a form is read
+ * one field at a time down a column, and a label stranded a monitor's width
+ * from its input is harder to use, not easier.
+ */
+.sheet {
+  max-width: 64rem;
+  padding: 1.5rem;
+  background-color: var(--paper);
+  border: var(--outline);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+@media (max-width: 40rem) {
+  .sheet {
+    padding: 1rem;
+  }
+}

@@ -1,0 +1,15 @@
+/* The form on its own sheet, capped so labels stay near their inputs. */
+.sheet {
+  max-width: 64rem;
+  padding: 1.5rem;
+  background-color: var(--paper);
+  border: var(--outline);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+@media (max-width: 40rem) {
+  .sheet {
+    padding: 1rem;
+  }
+}

@@ -34,8 +34,6 @@
   font-family: var(--font-heading);
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink-muted);
   padding-top: 0.15rem;
 }
@@ -104,7 +102,8 @@
 .swatch {
   width: 1.6rem;
   height: 1.6rem;
-  border: 2px solid var(--black);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
 }
 
 .accentAuto {
@@ -112,15 +111,13 @@
   font-family: var(--font-heading);
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   background-color: var(--paper);
-  border: 2px solid var(--black);
+  border: 1px solid var(--line-strong);
 }
 
 /* The selected accent gets a ring that reads on any of the four colours. */
 .accentOn {
-  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--black);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
 }
 
 .dangerZone {

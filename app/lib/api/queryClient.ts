@@ -10,8 +10,8 @@
  * what you want: coming back to the tab should not show a submission someone
  * else approved five minutes ago.
  */
-import { QueryClient } from '@tanstack/react-query';
-import { ApiError } from './client';
+import { QueryClient } from "@tanstack/react-query";
+import { ApiError } from "./client";
 
 export function makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -25,7 +25,11 @@ export function makeQueryClient(): QueryClient {
            * fresh token, and retrying a 403 or a 400 just repeats the same
            * refusal — three times, against a rate limiter.
            */
-          if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+          if (
+            error instanceof ApiError &&
+            error.status >= 400 &&
+            error.status < 500
+          ) {
             return false;
           }
           return failureCount < 2;
